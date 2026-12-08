@@ -2,22 +2,25 @@
 
 from __future__ import annotations
 
-from typing import Optional
+from typing import Optional, Protocol
 
 import numpy as np
+from gymnasium.spaces import Box
 
 try:
-    from ..controllers.approach_controller import (
-        ApproachController,
-        ApproachControllerConfig,
-    )
     from ..envs.xh1_aviary import XH1Aviary
-except ImportError:  # Running train_ppo.py directly from the project directory.
-    from controllers.approach_controller import (
-        ApproachController,
-        ApproachControllerConfig,
-    )
+except ImportError:  # Running from the project directory.
     from envs.xh1_aviary import XH1Aviary
+
+
+class FlightControl(Protocol):
+    """Explicit task adapter. Owns the flight controller and episode timing."""
+
+    def reset(self, env: XH1Aviary, approach_target: np.ndarray) -> None: ...
+
+    def advance(self, env: XH1Aviary, action: np.ndarray | None) -> dict: ...
+
+    def close(self) -> None: ...
 
 
 class ImpactRecoveryEnv(XH1Aviary):
@@ -42,7 +45,7 @@ class ImpactRecoveryEnv(XH1Aviary):
     def __init__(
         self,
         *args,
-        approach_config: Optional[ApproachControllerConfig] = None,
+        flight_control: FlightControl,
         recovery_hold_steps: int = 20,
         approach_direction_world: Optional[np.ndarray] = None,
         approach_start_distance: float = 0.80,
@@ -50,7 +53,8 @@ class ImpactRecoveryEnv(XH1Aviary):
         **kwargs,
     ) -> None:
         super().__init__(*args, **kwargs)
-        self.approach_controller = ApproachController(approach_config)
+        self.flight_control = flight_control
+        self.action_space = Box(-1.0, 1.0, shape=(4,), dtype=np.float32)
         self.recovery_hold_steps = int(recovery_hold_steps)
         # The body frame is defined with +X pointing to the nose and +Z down.
         # With the CAD-to-world alignment in drone0.xml, body +X maps to world
@@ -85,14 +89,14 @@ class ImpactRecoveryEnv(XH1Aviary):
                 armor_before_reset
                 - self.approach_direction_world * self.approach_start_distance
             )
-        obs, info = super().reset(seed=seed, options=reset_options)
+        _, info = super().reset(seed=seed, options=reset_options)
         armor = self.armor_position.copy()
         # Aim just before the target along the approach direction so the
         # actual collision geometry generates the impact. The target is at
         # world x=0.875 and the XH1 body +X/nose travels toward -X.
         target = armor - self.approach_direction_world * self.impact_clearance
-        self.approach_controller.set_target(target)
-        self.approach_controller.config.target_velocity = np.zeros(3)
+        self.flight_control.reset(self, target)
+        obs = self._get_obs()
         self.phase = self.APPROACH
         self.recovery_steps = 0
         self.success_hold = 0
@@ -126,7 +130,7 @@ class ImpactRecoveryEnv(XH1Aviary):
             2.0
             * self.propulsion.config.mass
             * self.propulsion.config.gravity
-            / self.propulsion.max_total_thrust
+            / self.propulsion.config.max_total_thrust
             - 1.0
         )
         thrust_error = float(action[0]) - float(hover_action)
@@ -167,9 +171,8 @@ class ImpactRecoveryEnv(XH1Aviary):
         action = np.clip(action, -1.0, 1.0)
 
         if self.phase == self.APPROACH:
-            thrust, rates, approach_info = self.approach_controller.command(self)
-            obs, info = self._simulate_command(thrust, rates)
-            info.update(approach_info)
+            info = self.flight_control.advance(self, None)
+            obs = self._get_obs()
             if info["ground_contact"]:
                 # The vehicle reached the newly added physical ground before
                 # making the intended armor impact.
@@ -203,8 +206,8 @@ class ImpactRecoveryEnv(XH1Aviary):
             return obs, float(reward), terminated, truncated, info
 
         self.previous_action = action.copy()
-        thrust, rates = self.propulsion.decode_action(action)
-        obs, info = self._simulate_command(thrust, rates)
+        info = self.flight_control.advance(self, action)
+        obs = self._get_obs()
         self.recovery_steps += 1
         reward = self._recovery_reward(action, info)
 
@@ -241,4 +244,10 @@ class ImpactRecoveryEnv(XH1Aviary):
             }
         )
         return obs, float(reward), terminated, truncated, info
+
+    def close(self):
+        try:
+            self.flight_control.close()
+        finally:
+            super().close()
 

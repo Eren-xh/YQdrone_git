@@ -6,7 +6,6 @@ from unittest.mock import patch
 import mujoco
 import numpy as np
 
-from controllers.approach_controller import ApproachController
 from envs.xh1_aviary import XH1Aviary
 
 
@@ -61,7 +60,7 @@ class VelocityFrameTests(unittest.TestCase):
             return original_apply(*args, **kwargs)
 
         with patch.object(self.env.aerodynamics, "apply", side_effect=inspect_apply):
-            _, info = self.env._simulate_command(.179 * 9.81, np.zeros(3))
+            info = self.env.advance_motors(np.full(4, 0.65), self.env.control_timestep)
         self.assertEqual(len(calls), self.env.sim_steps_per_ctrl)
         np.testing.assert_allclose(info["velocity_world"], self.env._sensor("imu_vel"), atol=1e-12)
         np.testing.assert_allclose(
@@ -71,18 +70,6 @@ class VelocityFrameTests(unittest.TestCase):
         self.env.data.qvel[:] = 0.
         mujoco.mj_forward(self.env.model, self.env.data)
         np.testing.assert_array_equal(info["velocity_world"], saved)
-
-    def test_world_velocity_damping_does_not_depend_on_body_heading(self):
-        accelerations = []
-        for attitude in ([0, 0, 0], [0, 0, np.pi / 2], [.4, -.6, 1.1]):
-            self.set_motion(attitude, [.1, -.2, .3])
-            controller = ApproachController()
-            controller.set_target(self.env.position.copy())
-            _, _, info = controller.command(self.env)
-            accelerations.append(info["approach_desired_acceleration"])
-        for acceleration in accelerations[1:]:
-            np.testing.assert_allclose(acceleration, accelerations[0], atol=1e-12)
-
 
 if __name__ == "__main__":
     unittest.main()

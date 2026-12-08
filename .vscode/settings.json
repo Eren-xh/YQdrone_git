@@ -1,3 +1,7 @@
 {
-    "cmake.sourceDirectory": "C:/Users/lenovo/Desktop/bisai/rm/drone/mujoco/drone_xh1/Machine_related"
+    "cmake.sourceDirectory": "C:/Users/lenovo/Desktop/bisai/rm/drone/mujoco/drone_xh1/Machine_related",
+    "memory-view.trackDebuggers": [
+        "ozone",
+        "orbit"
+    ]
 }

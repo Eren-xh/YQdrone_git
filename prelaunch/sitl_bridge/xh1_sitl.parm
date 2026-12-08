@@ -1,0 +1,38 @@
+# Quad-X motor functions paired with the XH1 site order PWM1, PWM3, PWM4, PWM2.
+FRAME_CLASS      1
+FRAME_TYPE       1
+SERVO1_FUNCTION  33
+SERVO2_FUNCTION  34
+SERVO3_FUNCTION  35
+SERVO4_FUNCTION  36
+
+# Baseline actuator map used by the MuJoCo plant (linear thrust fraction).
+MOT_PWM_MIN      1000
+MOT_PWM_MAX      2000
+MOT_THST_EXPO    0
+# Physical hover fraction 0.506, mapped back through the 0.04 to 1.00 spin range.
+MOT_THST_HOVER   0.485
+MOT_HOVER_LEARN  0
+MOT_SPIN_ARM     0.03
+MOT_SPIN_MIN     0.04
+MOT_SPIN_MAX     1.0
+MOT_BAT_VOLT_MIN 0
+MOT_BAT_VOLT_MAX 0
+
+# 2S nominal voltage and the low-voltage threshold from the flight log.
+SIM_BATT_VOLTAGE 7.4
+BATT_LOW_VOLT    6.6
+
+# Initial XH1 SITL rate gains, scaled for the small inertia and 25 ms rotor lag.
+ATC_RAT_RLL_P    0.055
+ATC_RAT_RLL_I    0.055
+ATC_RAT_RLL_D    0.0012
+ATC_RAT_PIT_P    0.075
+ATC_RAT_PIT_I    0.075
+ATC_RAT_PIT_D    0.0016
+ATC_RAT_YAW_P    0.07
+ATC_RAT_YAW_I    0.03
+
+# Supply enough physics/IMU updates for the native 400 Hz Copter loop.
+SIM_RATE_HZ      1200
+SCHED_LOOP_RATE  400

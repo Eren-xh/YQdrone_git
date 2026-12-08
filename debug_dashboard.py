@@ -62,9 +62,9 @@ def session_metadata(model_path, normalizer_path, env, vec_env, episodes, seed):
         "body_frame": "FRD: X 前 / Y 右 / Z 下；世界 Z 向上",
         "observations": [{"key": key, "label": label, "unit": unit} for key, label, unit in OBSERVATIONS],
         "norm_obs": vec_env.norm_obs, "clip_obs": vec_env.clip_obs,
-        "max_total_thrust": env.propulsion.max_total_thrust,
+        "max_total_thrust": config.max_total_thrust,
         "hover_thrust": config.mass * config.gravity,
-        "rate_limit": env.propulsion.rate_limit,
+        "rate_limit": getattr(env.flight_control, "rate_limit", None),
         "max_rpm": config.max_rpm,
         "max_motor_thrust": config.max_motor_thrust,
         "recovery_thresholds": env.RECOVERY_THRESHOLDS,
@@ -247,6 +247,7 @@ class DashboardServer:
     def __init__(self, hub, port=8765):
         self.hub = hub
         page = PAGE.read_bytes()
+        mixer_page = PAGE.with_name("mixer_explainer.html").read_bytes()
 
         class Handler(BaseHTTPRequestHandler):
             def log_message(self, *args):
@@ -267,6 +268,8 @@ class DashboardServer:
                     url = urlsplit(self.path)
                     if url.path == "/":
                         self.send_bytes(page, "text/html; charset=utf-8")
+                    elif url.path == "/mixer":
+                        self.send_bytes(mixer_page, "text/html; charset=utf-8")
                     elif url.path == "/api/session":
                         self.send_json(hub.metadata)
                     elif url.path == "/api/state":

@@ -4,16 +4,13 @@ Run from drone_xh1: python -m unittest discover -s tests -v
 """
 
 import json
-from pathlib import Path
 import tempfile
 import unittest
 from urllib.error import HTTPError
 from urllib.request import urlopen
 
 import numpy as np
-
-from debug_dashboard import DashboardServer, TelemetryHub, json_safe, session_metadata
-from evaluate_ppo import DEFAULT_MODEL, DEFAULT_NORMALIZER, load_policy, run_episode
+from debug_dashboard import DashboardServer, TelemetryHub, json_safe
 
 
 class RecorderTests(unittest.TestCase):
@@ -57,6 +54,8 @@ class RecorderTests(unittest.TestCase):
             self.assertEqual([f["sequence"] for f in rest["frames"]], [1001, 1002, 1003, 1004, 1005])
             with urlopen(server.url) as response:
                 self.assertIn("PPO 实时调试", response.read().decode("utf-8"))
+            with urlopen(server.url + "mixer") as response:
+                self.assertIn("混控实验室", response.read().decode("utf-8"))
             for route, code in [("api/state?after=bad", 400), ("../drone_model/drone0.xml", 404)]:
                 with self.assertRaises(HTTPError) as raised:
                     urlopen(server.url + route)
@@ -64,66 +63,6 @@ class RecorderTests(unittest.TestCase):
         finally:
             other.close()
             server.close()
-
-
-@unittest.skipUnless(DEFAULT_MODEL.exists() and DEFAULT_NORMALIZER.exists(), "saved policy is unavailable")
-class PolicyDiagnosticTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.model, cls.vec = load_policy(DEFAULT_MODEL, DEFAULT_NORMALIZER)
-        cls.env = cls.vec.venv.envs[0]
-        # Discover the approach duration instead of coupling this diagnostic
-        # test to the impact time of a particular physics implementation.
-        cls.env.reset(seed=100)
-        while cls.env.phase == cls.env.APPROACH:
-            _, _, terminated, truncated, _ = cls.env.step(np.zeros(4, dtype=np.float32))
-            if terminated or truncated:
-                raise AssertionError("Diagnostic fixture did not reach an armor impact")
-        # Stop just after impact to exercise terminal auto-reset while tilted.
-        cls.env.max_episode_steps = cls.env.step_count + 3
-        cls.baseline = run_episode(cls.model, cls.vec, 100, realtime=False)
-        cls.meta = session_metadata(DEFAULT_MODEL, DEFAULT_NORMALIZER, cls.env, cls.vec, 2, 100)
-        cls.hub = TelemetryHub(cls.meta)
-        cls.traced = run_episode(cls.model, cls.vec, 100, realtime=False, telemetry=cls.hub)
-        cls.frames = cls.hub.snapshot()["frames"]
-
-    @classmethod
-    def tearDownClass(cls):
-        cls.vec.close()
-
-    def test_diagnostics_do_not_change_policy_or_physics(self):
-        self.assertEqual(self.baseline, self.traced)
-        self.assertEqual(len(self.frames), self.traced["steps"])
-
-    def test_input_is_exact_normalized_predict_input(self):
-        for f in self.frames:
-            with self.subTest(step=f["step"]):
-                expected = self.vec.normalize_obs(np.array([f["raw_obs"]], dtype=np.float32))[0]
-                np.testing.assert_array_equal(np.asarray(f["policy_obs"], dtype=np.float32), expected)
-
-    def test_contact_step_is_approach_then_ppo_and_previous_action_is_causal(self):
-        first_impact = next(i for i, f in enumerate(self.frames) if f["recovery"]["impact_seen"])
-        self.assertEqual(self.frames[first_impact]["controller"], "APPROACH")
-        self.assertEqual(self.frames[first_impact + 1]["controller"], "PPO")
-        np.testing.assert_array_equal(self.frames[first_impact + 1]["raw_obs"][9:], np.zeros(4))
-        for index in range(first_impact + 1, len(self.frames)):
-            f = self.frames[index]
-            thrust, rates = self.env.propulsion.decode_action(f["action"])
-            self.assertAlmostEqual(f["command"]["thrust"], thrust)
-            np.testing.assert_allclose(f["command"]["rates"], rates)
-            if index > first_impact + 1:
-                np.testing.assert_array_equal(f["raw_obs"][9:], self.frames[index - 1]["action"])
-
-    def test_terminal_frame_uses_pre_reset_state(self):
-        final = self.frames[-1]
-        self.assertTrue(final["done"])
-        self.assertTrue(final["truncated"])
-        self.assertAlmostEqual(final["state"]["tilt_deg"], self.traced["final_tilt_deg"])
-        reset_tilt = np.degrees(np.arccos(np.clip(self.env.gravity_body[2], -1., 1.)))
-        self.assertFalse(np.isclose(final["state"]["tilt_deg"], reset_tilt, atol=1e-8))
-        np.testing.assert_allclose(self.env.gravity_body, [0.0, 0.0, 1.0], atol=1e-10)
-        self.assertEqual(self.env.step_count, 0)
-
 
 if __name__ == "__main__":
     unittest.main()

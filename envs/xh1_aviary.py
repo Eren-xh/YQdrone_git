@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 from typing import Any, Optional
 
@@ -13,7 +14,7 @@ from gymnasium import spaces
 try:
     from ..physics.xh1_aerodynamics import AerodynamicsConfig, XH1Aerodynamics
     from ..physics.xh1_propulsion import PropulsionConfig, PropulsionOutput, XH1Propulsion
-except ImportError:  # Running train_ppo.py directly from the project directory.
+except ImportError:  # Running from the project directory.
     from physics.xh1_aerodynamics import AerodynamicsConfig, XH1Aerodynamics
     from physics.xh1_propulsion import PropulsionConfig, PropulsionOutput, XH1Propulsion
 
@@ -56,13 +57,7 @@ def _rpy_to_quat(rpy: np.ndarray) -> np.ndarray:
 
 
 class XH1Aviary(gym.Env):
-    """Single-XH1 MuJoCo environment with a four-dimensional PPO action.
-
-    The normalized action is ``[total_thrust, p_target, q_target, r_target]``:
-    the first component maps to total thrust and the remaining components map
-    to body-rate targets. A low-level rate controller and motor mixer remain
-    between PPO and MuJoCo, matching the intended deployment architecture.
-    """
+    """MuJoCo plant driven by four already-mixed motor thrust fractions."""
 
     metadata = {"render_modes": ["rgb_array"], "render_fps": 30}
 
@@ -132,14 +127,11 @@ class XH1Aviary(gym.Env):
 
         mujoco.mj_forward(self.model, self.data)
         self.alignment_quat = self.data.qpos[3:7].copy()#保存模型初始四元数作为对齐姿态
-        arm_positions = self._motor_positions_body()#从模型中读取电机相对机体的位置
-        '''创建推进器和空气动力学对象'''
-        self.propulsion = XH1Propulsion(arm_positions, propulsion_config)
+        self.propulsion = XH1Propulsion(propulsion_config)
         self.aerodynamics = XH1Aerodynamics(aerodynamics_config)
 
-        # 3 specific-force values + 3 angular-rate values + 3 gravity-direction
-        # values + 4 previous action values = 13 dimensions.
-        self.action_space = spaces.Box(-1.0, 1.0, shape=(4,), dtype=np.float32)
+        # 3 specific-force, 3 angular-rate, 3 gravity-direction and 4 action-history values.
+        self.action_space = spaces.Box(0.0, 1.0, shape=(4,), dtype=np.float32)
         observation_limit = np.array(
             [1.0e6] * 6 + [1.01] * 3 + [1.0] * 4, dtype=np.float32
         )
@@ -223,7 +215,7 @@ class XH1Aviary(gym.Env):
         return {
             "impact": bool(impact_force > 0.0),
             "impact_force": impact_force,
-            "impact_impulse": impact_force * self.sim_timestep,
+            "impact_impulse": impact_force * self.model.opt.timestep,
             "ground_contact": bool(ground_force > 0.0),
             "ground_force": ground_force,
             "contacts": contacts,
@@ -233,15 +225,12 @@ class XH1Aviary(gym.Env):
         # Apply each rotor force at its XML site. This preserves the actual
         # force arm and avoids collapsing all thrust to the root body's COM.
         body_to_world = self._body_to_world()
-        yaw_ratio = self.propulsion.config.km / self.propulsion.config.kf
         for index, site_id in enumerate(self.motor_site_ids):
             thrust = float(output.motor_thrust[index])
             # The requested XH1 body frame is x-forward, y-right, z-down.
             # Rotor thrust therefore points along body -Z (world +Z at level).
             force_world = body_to_world @ np.array([0.0, 0.0, -thrust])
-            torque_body = np.array(
-                [0.0, 0.0, self.propulsion.config.spin_directions[index] * yaw_ratio * thrust]
-            )
+            torque_body = np.array([0.0, 0.0, output.reaction_torque[index]])
             torque_world = body_to_world @ torque_body
             mujoco.mj_applyFT(
                 self.model,
@@ -254,19 +243,19 @@ class XH1Aviary(gym.Env):
             )
 
 
-    '''_simulate_command 是环境内部用于执行一次物理控制更新的方法：
-    它接收总推力和目标角速度，运行推进器与 MuJoCo 仿真，
-    最后返回新的观测和诊断信息'''
-    def _simulate_command(
-        self, total_thrust: float, target_rates: np.ndarray
-    ) -> tuple[np.ndarray, dict[str, Any]]:
-        measured_rates = self._sensor("imu_gyro")
-        self.last_output = self.propulsion.update_physical(
-            total_thrust, target_rates, measured_rates, self.control_timestep
-        )
-
-        aero_info: dict[str, np.ndarray] = {}
-        for _ in range(self.sim_steps_per_ctrl):
+    def advance_motors(self, thrust_fractions: np.ndarray, duration: float) -> dict[str, Any]:
+        """Hold the motor command across substeps covering exactly one frame."""
+        fractions = np.asarray(thrust_fractions, dtype=np.float64).reshape(4)
+        if not np.isfinite(fractions).all() or np.any((fractions < 0) | (fractions > 1)):
+            raise ValueError("motor thrust fractions must be in [0, 1]")
+        if not math.isfinite(duration) or duration <= 0:
+            raise ValueError("frame duration must be positive and finite")
+        substeps = max(1, math.ceil(duration * self.sim_freq - 1.0e-12))
+        self.model.opt.timestep = duration / substeps
+        impact_force, impact_impulse, ground_force = 0.0, 0.0, 0.0
+        contacts = set()
+        for _ in range(substeps):
+            self.last_output = self.propulsion.update(fractions, self.model.opt.timestep)
             self.data.xfrc_applied[:] = 0.0
             self.data.qfrc_applied[:] = 0.0
             self._apply_motor_wrench(self.last_output)
@@ -287,17 +276,27 @@ class XH1Aviary(gym.Env):
                 self.propulsion.config.kf,
             )
             mujoco.mj_step(self.model, self.data)
+            contact = self._contact_info()
+            impact_force = max(impact_force, contact["impact_force"])
+            impact_impulse += contact["impact_impulse"]
+            ground_force = max(ground_force, contact["ground_force"])
+            contacts.update(contact["contacts"])
+            mujoco.mj_forward(self.model, self.data)
 
         self.step_count += 1
-        contact_info = self._contact_info()
+        motor_force = self.last_output.motor_thrust
+        arms = self._motor_positions_body()
         info: dict[str, Any] = {
-            **contact_info,
+            "impact": impact_force > 0.0,
+            "impact_force": impact_force,
+            "impact_impulse": impact_impulse,
+            "ground_contact": ground_force > 0.0,
+            "ground_force": ground_force,
+            "contacts": sorted(contacts),
             # Snapshot before DummyVecEnv can automatically reset a terminal
             # episode. Diagnostics must never read that reset as the end state.
             "specific_force": self._sensor("imu_accel").copy(),
             "body_to_world": self._body_to_world().copy(),
-            "commanded_total_thrust": float(np.clip(total_thrust, 0.0, self.propulsion.max_total_thrust)),
-            "commanded_target_rates": self.last_output.target_rates.copy(),
             "position": self.data.site_xpos[self.imu_site_id].copy(),
             "velocity_world": self.velocity_world,
             "velocity_body": self.velocity_body,
@@ -305,13 +304,17 @@ class XH1Aviary(gym.Env):
             "gravity_body": self._gravity_body().copy(),
             "motor_rpm": self.last_output.motor_rpm.copy(),
             "desired_motor_rpm": self.last_output.desired_motor_rpm.copy(),
-            "motor_thrust": self.last_output.motor_thrust.copy(),
-            "total_thrust": self.last_output.total_thrust,
-            "motor_torque_body": self.last_output.torque_body.copy(),
-            "aero_force_body": aero_info.get("aero_force_body", np.zeros(3)),
+            "motor_thrust": motor_force,
+            "total_thrust": float(motor_force.sum()),
+            "motor_torque_body": np.array([
+                -arms[:, 1] @ motor_force,
+                arms[:, 0] @ motor_force,
+                self.last_output.reaction_torque.sum(),
+            ]),
+            "aero_force_body": aero_info["aero_force_body"],
         }
         self.last_info = info
-        return self._get_obs(), info
+        return info
 
 
     '''step 是 Gymnasium 环境的单步交互入口：
@@ -320,13 +323,11 @@ class XH1Aviary(gym.Env):
 
     def step(self, action: np.ndarray):
         action = np.asarray(action, dtype=np.float32).reshape(4)
-        action = np.clip(action, -1.0, 1.0)
+        info = self.advance_motors(action, self.control_timestep)
         self.previous_action = action.copy()
-        total_thrust, target_rates = self.propulsion.decode_action(action)
-        obs, info = self._simulate_command(total_thrust, target_rates)
         terminated = False
         truncated = self.step_count >= self.max_episode_steps
-        return obs, 0.0, terminated, truncated, info
+        return self._get_obs(), 0.0, terminated, truncated, info
 
 
     '''reset 用来开始一个新的 episode，（开始采集一批新的步）
@@ -335,6 +336,7 @@ class XH1Aviary(gym.Env):
     def reset(self, *, seed: Optional[int] = None, options: Optional[dict] = None):
         super().reset(seed=seed)
         options = options or {}
+        self.model.opt.timestep = self.sim_timestep
         mujoco.mj_resetData(self.model, self.data)
         # ``position`` is the requested X-quad/IMU body origin. The XML root
         # body remains at the CAD export origin, so convert the requested body
@@ -350,7 +352,7 @@ class XH1Aviary(gym.Env):
         imu_offset_world = self.data.site_xpos[self.imu_site_id] - self.data.qpos[:3]
         self.data.qpos[:3] = position - imu_offset_world
         mujoco.mj_forward(self.model, self.data)
-        self.propulsion.reset(hover=True)
+        self.propulsion.reset()
         self.previous_action.fill(0.0)
         self.step_count = 0
         self.last_output = None

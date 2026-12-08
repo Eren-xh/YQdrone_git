@@ -23,7 +23,7 @@ class AerodynamicsConfig:
         default_factory=lambda: np.array([9.1785e-7, 9.1785e-7, 10.311e-7])
     )
     ground_effect_coeff: float = 11.36859
-    prop_radius: float = 0.021
+    prop_radius: float = 0.0254  # 2-inch prop diameter
     ground_height_clip: float = 0.02
     air_density: float = 1.225
     wind_drag_coefficient: float = 0.001

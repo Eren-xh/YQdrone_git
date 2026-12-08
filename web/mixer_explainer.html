@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XH1 混控实验室 · 一步步理解逆解</title>
+<style>
+:root{color-scheme:light;--bg:#f6f7f9;--paper:#fff;--ink:#1c2d42;--muted:#64758a;--line:#dfe6ee;--blue:#355ed9;--blue-soft:#edf2ff;--teal:#078274;--orange:#b87519;--purple:#8d54bc;--red:#bf4353;--green:#197057}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;font:15px/1.65 "Segoe UI","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--bg)}button,input,select{font:inherit}button,select{cursor:pointer}button{border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);padding:8px 13px;min-height:40px}button:hover{background:#f0f3fb}button:disabled{opacity:.45;cursor:default}button.selected,button.primary{background:var(--blue);border-color:var(--blue);color:#fff}button.subtle{padding:5px 9px;min-height:32px;font-size:13px}a{color:var(--blue)}:focus-visible{outline:3px solid #95b0ff;outline-offset:3px}input[type=range]{width:100%;accent-color:var(--blue)}input[type=number]{width:112px;border:1px solid #cbd5e1;border-radius:6px;padding:5px 8px;color:var(--ink);background:white;font-variant-numeric:tabular-nums}h1,h2,h3,p{margin:0}h1{font-size:30px;line-height:1.4;letter-spacing:-.5px}h2{font-size:20px;line-height:1.45}h3{font-size:15px}p+p{margin-top:10px}.muted{color:var(--muted)}.small{font-size:12px;color:var(--muted)}.mono,code{font:14px/1.65 Consolas,"Microsoft YaHei",monospace;font-variant-numeric:tabular-nums}code{background:#f0f3f8;padding:2px 5px;border-radius:4px}.num{font-variant-numeric:tabular-nums}strong{font-weight:600}
+header{background:#fff;border-bottom:1px solid var(--line)}.top{max-width:1280px;margin:auto;padding:17px 26px;display:flex;align-items:center;justify-content:space-between;gap:15px}.brand{display:flex;align-items:center;gap:11px;font-weight:600;letter-spacing:.2px}.brand-mark{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--ink);color:white;font-size:11px}.tag{font-size:12px;color:var(--muted)}main{max-width:1280px;margin:auto;padding:28px 26px 45px}.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:25px;margin-bottom:22px}.hero p{color:var(--muted);font-size:14px;margin-top:9px;max-width:720px}.mode{display:flex;gap:5px;padding:4px;border:1px solid var(--line);border-radius:11px;background:#fff;flex-shrink:0}.mode button{font-size:12px;min-height:34px;padding:6px 10px;border:0}.model-note{font-size:12px;color:var(--muted);margin-bottom:18px;min-height:20px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:0 0 24px}.steps button{display:flex;align-items:center;text-align:left;gap:10px;background:transparent;border:1px solid var(--line);padding:11px 13px}.steps button[aria-selected=true]{background:var(--ink);color:white;border-color:var(--ink)}.step-num{display:grid;place-items:center;flex-shrink:0;width:26px;height:26px;border-radius:50%;background:#e8edf4;color:var(--muted);font-size:12px}.steps button[aria-selected=true] .step-num{background:#536781;color:white}.step-copy strong{display:block;font-size:14px}.step-copy span{font-size:11px;opacity:.7}
+.workspace{display:grid;grid-template-columns:350px minmax(0,1fr);gap:20px;align-items:start}.visual-panel{background:var(--paper);border:1px solid var(--line);border-radius:13px;overflow:hidden}.visual-head{padding:17px 19px 0;display:flex;align-items:center;justify-content:space-between;font-size:13px}.pill{font-size:11px;padding:3px 7px;background:#eef2f6;border-radius:4px;color:var(--muted)}.quad{width:100%;height:auto;display:block;min-width:0}.quad text{font-family:"Segoe UI","Microsoft YaHei",sans-serif}.quad .motor-hit{cursor:pointer;outline:none}.quad .motor-hit:focus-visible circle.focus{stroke:#192a42;stroke-width:2}.quad .motor-hit text{pointer-events:none}.visual-foot{padding:0 19px 16px;font-size:12px;color:var(--muted)}.legend{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0}.legend span{display:flex;align-items:center;gap:5px}.legend i{width:8px;height:8px;border-radius:50%;background:var(--blue)}.motor-table{padding:0 15px 14px;font-size:12px}.motor-row{display:grid;grid-template-columns:42px 1fr 1fr;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #edf0f5}.motor-row:first-child{color:var(--muted);font-size:11px}.motor-row:last-child{border:0}.motor-row span:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}.motor-row .bad{color:var(--red)}.left-note{padding:13px 17px;border:1px solid var(--line);border-radius:10px;margin-top:12px;font-size:12px;color:var(--muted);background:#fff}.left-note b{color:var(--ink)}.panel{background:white;border:1px solid var(--line);border-radius:12px;padding:21px}.panel+.panel{margin-top:15px}.intro{margin:9px 0 19px;font-size:14px;color:var(--muted)}.callout{padding:12px 14px;background:var(--blue-soft);border-radius:8px;font-size:13px;color:#35517f}.callout.warn{background:#fff3e9;color:#92501c}.callout.good{background:#edf7f1;color:#1d6e50}.callout+.callout{margin-top:10px}.equation{background:#f6f8fb;border-radius:8px;padding:12px 14px;margin:12px 0;overflow-wrap:anywhere}.equation.big{font-size:18px;line-height:1.8}.equation .hint{font:12px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;color:var(--muted);display:block}.control{margin:14px 0}.control-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:5px;font-size:13px}.control-top label{font-weight:600}.control-top output{font-variant-numeric:tabular-nums}.motor-select{display:flex;gap:7px;margin:12px 0}.motor-select button{flex:1;font-size:13px;padding:5px}.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.physics-result{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:13px 0}.physics-result div{background:#f5f7fa;border-radius:7px;padding:10px}.physics-result b{display:block;font-size:18px;font-variant-numeric:tabular-nums}.physics-result span{font-size:11px;color:var(--muted)}.sign-note{font-size:13px;color:var(--muted)}.btn-row{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.presets{margin-top:14px}.presets button{font-size:12px;min-height:33px;padding:5px 10px}.section-space{margin-top:18px}
+.equations{display:grid;gap:8px}.eq-row{padding:10px 12px;border-radius:7px;border:1px solid #e5ebf2;font-size:13px;line-height:1.9;cursor:pointer}.eq-row.chosen{background:var(--blue-soft);border-color:#b2c5f5}.eq-name{display:block;font:12px "Segoe UI","Microsoft YaHei",sans-serif;margin-bottom:3px;color:var(--muted)}.m0{color:var(--blue)}.m1{color:var(--teal)}.m2{color:var(--orange)}.m3{color:var(--purple)}.matrix-wrap{overflow-x:auto;padding:5px 0}.matrix-line{display:flex;align-items:center;gap:10px;min-width:570px}.matrix{display:grid;grid-template-columns:repeat(4,1fr);padding:8px 10px;border-left:2px solid #9babbd;border-right:2px solid #9babbd;border-radius:5px;column-gap:3px;row-gap:3px}.matrix span{padding:5px 7px;text-align:center;font:12px/1.4 Consolas,monospace;min-width:68px}.matrix span.active{background:#e8efff;border-radius:3px}.vector{display:grid;border-left:2px solid #9babbd;border-right:2px solid #9babbd;border-radius:5px;padding:8px;gap:3px}.vector span{padding:5px 4px;line-height:1.4;font:12px/1.4 Consolas,monospace;min-width:46px;text-align:center}.matrix-labels{display:flex;gap:16px;font-size:12px;color:var(--muted);margin-top:9px}.calc-line{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font:13px Consolas,monospace;margin-top:12px}.term{display:inline-flex;flex-direction:column;align-items:center;gap:4px;padding:7px 9px;background:#f6f8fb;border-radius:6px}.term small{font:11px "Segoe UI",sans-serif;color:var(--muted)}.calc-line strong{padding:7px}.target-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px 22px}.target-controls .control{margin:6px 0}.solve-step{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;padding:16px 0;border-bottom:1px solid var(--line)}.solve-step:last-child{border-bottom:0}.solve-index{display:grid;place-items:center;background:#edf2fa;border-radius:50%;width:26px;height:26px;font-size:12px}.solve-step h3{font-size:14px;margin-bottom:5px}.solve-step p{font-size:13px;color:var(--muted)}.solve-step .equation{font-size:13px;padding:9px 11px;margin:8px 0}.answer{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:15px}.answer>div{padding:10px 9px;border-radius:8px;background:#f4f7fc;border-top:3px solid var(--blue)}.answer b{font-size:18px;display:block;font-weight:600;font-variant-numeric:tabular-nums}.answer span{font-size:12px}.answer>div.bad{background:#fff2f2;border-color:var(--red)!important}.answer small{display:block;font-size:11px;color:var(--muted)}details{margin-top:17px}summary{cursor:pointer;font-size:13px;font-weight:600}details p{font-size:13px;color:var(--muted);margin-top:10px}.gauss{overflow-x:auto;margin:12px 0}.gauss table{border-collapse:separate;border-spacing:3px;width:100%;min-width:420px;font:13px Consolas,monospace}.gauss td{text-align:right;background:#f4f6fa;padding:7px 9px}.gauss td:last-child{border-left:2px solid #9baabe;background:#eaf0ff}.gauss tr.highlight td{background:#fff0d9}.gauss tr.highlight td:last-child{background:#ffe7bd}.gauss-status{min-height:46px;margin-top:10px;font-size:13px}.elimination-controls{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.elimination-controls span{font-size:12px;color:var(--muted)}
+.clip-table{width:100%;border-collapse:collapse;font-size:13px}.clip-table th{text-align:right;font-weight:400;color:var(--muted);font-size:12px}.clip-table th:first-child,.clip-table td:first-child{text-align:left}.clip-table td,.clip-table th{padding:10px 7px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}.clip-table td.bad{color:var(--red);font-weight:600}.bar-track{height:7px;background:#edf1f6;border-radius:4px;position:relative;overflow:hidden;margin-top:6px}.bar-fill{display:block;height:100%;background:var(--blue);transition:width .12s}.compare{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}.compare div{border-bottom:2px solid var(--line);padding-bottom:10px}.compare small{display:block;color:var(--muted);font-size:11px}.compare strong{display:block;font-size:15px;font-variant-numeric:tabular-nums}.compare .bad{color:var(--red)}.code-block{white-space:pre-wrap;word-break:break-word;background:#1e2d43;color:#dce8ff;padding:14px;border-radius:9px;font:12px/1.9 Consolas,monospace;margin-top:12px}.footer-nav{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:22px}.footer-nav span{font-size:12px;color:var(--muted)}footer{margin-top:26px;font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:15px}.mini-progress{display:flex;gap:4px;margin-top:8px}.mini-progress i{height:3px;flex:1;background:#e0e7ef}.mini-progress i.done{background:var(--blue)}
+@media(max-width:1080px){.workspace{grid-template-columns:300px minmax(0,1fr)}.hero{align-items:flex-start;flex-direction:column;gap:15px}.target-controls{gap:8px 14px}.panel{padding:17px}.matrix-line{min-width:550px}.answer{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:760px){main{padding:20px 14px 30px}.top{padding:13px 16px}h1{font-size:25px}.steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.workspace{grid-template-columns:1fr}.visual-panel{max-width:450px;margin:auto;width:100%}.left-note{max-width:450px;margin:12px auto 0}.quad{max-height:330px}.two,.target-controls{grid-template-columns:1fr}.physics-result{gap:6px}.physics-result div{padding:9px 7px}.compare{grid-template-columns:repeat(2,minmax(0,1fr))}.tag{font-size:11px}.mode{flex-wrap:wrap}.clip-scroll{overflow-x:auto}.clip-table{min-width:490px}.steps button{padding:9px}.step-copy span{display:none}.answer{grid-template-columns:repeat(2,minmax(0,1fr))}.footer-nav button{max-width:47%;font-size:13px}.hero p{font-size:13px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+header .brand{white-space:nowrap}
+.workspace>*,.panel,.two>*,.target-controls>*,.answer>div{min-width:0}
+@media(max-width:760px){.workspace{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="top"><div class="brand"><span class="brand-mark">XH1</span>混控实验室</div><span class="tag">物理直觉 → 普通方程 → 矩阵逆解</span></div></header>
+<main>
+  <div class="hero"><div><h1>四个电机，怎样凑出一次转动？</h1><p>你给出总推力和三个力矩，混控器反过来求每个电机该出多少力。先理解一台电机，再一步步解出四个未知数。</p></div><div class="mode" role="group" aria-label="几何参数"><button id="mode-simple" class="selected" aria-pressed="true">对称教学模型</button><button id="mode-real" aria-pressed="false">当前 XH1 参数</button></div></div>
+  <p id="model-note" class="model-note"></p>
+  <nav class="steps" role="tablist" aria-label="学习步骤">
+    <button id="tab0" role="tab" aria-selected="true" aria-controls="lesson0"><span class="step-num">1</span><span class="step-copy"><strong>先看一台电机</strong><span>力与力臂从哪里来</span></span></button>
+    <button id="tab1" role="tab" aria-selected="false" aria-controls="lesson1"><span class="step-num">2</span><span class="step-copy"><strong>把矩阵展开</strong><span>四条普通加法方程</span></span></button>
+    <button id="tab2" role="tab" aria-selected="false" aria-controls="lesson2"><span class="step-num">3</span><span class="step-copy"><strong>反过来求推力</strong><span>分组与消元，逐步计算</span></span></button>
+    <button id="tab3" role="tab" aria-selected="false" aria-controls="lesson3"><span class="step-num">4</span><span class="step-copy"><strong>看懂电机限幅</strong><span>有数学解，也可能做不到</span></span></button>
+  </nav>
+  <div class="workspace">
+    <aside>
+      <section class="visual-panel">
+        <div class="visual-head"><strong>机体俯视图</strong><span class="pill" id="view-label">单电机实验</span></div>
+        <svg class="quad" id="quad" viewBox="0 0 350 330" role="img" aria-label="四旋翼电机位置，机头朝上、机体右方朝右，圆点表示推力朝屏幕外">
+          <defs><marker id="axis-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#96a4b5"/></marker></defs>
+          <path d="M175 274V27M55 164H317" fill="none" stroke="#cbd5e1" stroke-width="1" marker-end="url(#axis-arrow)"/>
+          <text x="185" y="27" fill="#728196" font-size="11">+X 机头</text><text x="274" y="184" fill="#728196" font-size="11">+Y 右</text>
+          <g id="arms"></g><g id="rotors"></g><g id="com"></g>
+          <text x="175" y="310" text-anchor="middle" fill="#728196" font-size="11">⊙ 推力朝屏幕外，即机体 −Z</text>
+        </svg>
+        <div class="visual-foot"><span id="visual-caption">点击 M0–M3，选择一台电机。</span><div class="legend"><span><i></i>M0</span><span><i style="background:var(--teal)"></i>M1</span><span><i style="background:var(--orange)"></i>M2</span><span><i style="background:var(--purple)"></i>M3</span></div></div>
+        <div class="motor-table" id="motor-table"></div>
+      </section>
+      <div class="left-note"><b>先分清三个量</b><br>推力 T：使无人机平移，单位 N。<br>力臂 x、y：电机到质心的距离，单位 m。<br>力矩 τ：使无人机转动，单位 N·m。<br><br>本页的 τ 已经是角速度控制器算出的目标力矩，不是 PPO 直接输出的目标角速度。</div>
+    </aside>
+    <div>
+      <section id="lesson0" role="tabpanel" aria-labelledby="tab0" class="panel">
+        <h2>先别看矩阵：一台电机的力会做什么？</h2><p class="intro">像用手托起一把尺子：推在中心和推在一端，产生的转动效果不同。力矩 = 力 × 垂直力臂。</p>
+        <div class="motor-select" id="motor-select" role="group" aria-label="选择单电机"></div>
+        <div class="control"><div class="control-top"><label for="single-force">选中电机的推力</label><output id="single-value"></output></div><input id="single-force" type="range" min="0" max=".6579736267392905" step=".005" value=".4"></div>
+        <div class="callout" id="motor-location"></div>
+        <div class="physics-result" id="single-results"></div>
+        <div class="equation mono" id="single-formula"></div>
+        <p class="sign-note" id="single-sign"></p>
+        <details><summary>为什么 roll 是 −yT，pitch 是 +xT？</summary><p>机体坐标是 X 前、Y 右、Z 下。电机推力朝上，所以 F = [0, 0, −T]。力矩的物理公式是 r × F；把乘法展开：</p><div class="equation mono">τx = y × Fz − z × Fy = y × (−T) − z × 0 = −yT<br>τy = z × Fx − x × Fz = z × 0 − x × (−T) = +xT</div><p>正负号只表示绕指定坐标轴的转动方向，按右手规则确定。电机高度 z 在这里不影响 roll / pitch，因为假设推力只有 Z 分量。yaw 力矩来自旋翼反扭矩，代码用 s × (km / kf) × T 表示；s 取 +1 或 −1，本页不把它等同为实际旋翼的顺/逆时针标注。</p></details>
+        <div class="callout section-space">下一步只做一件事：把四台电机的这些贡献加起来，就得到四条方程。</div>
+      </section>
+      <section id="lesson1" role="tabpanel" aria-labelledby="tab1" class="panel" hidden>
+        <h2>矩阵乘法，其实是在做四次“乘完再相加”</h2><p class="intro">先给四个电机分配推力，观察整机得到什么。点击任意方程，可以展开这一行的每一次乘法。</p>
+        <div class="two" id="forward-controls"></div>
+        <div class="btn-row"><button id="equal-forces" class="subtle">四电机都设为 0.4 N</button><button id="only-front" class="subtle">前方增推、后方减推</button></div>
+        <div class="section-space equations" id="forward-equations"></div>
+        <div class="section-space"><h3>把四条方程排成矩阵</h3><p class="small">一列对应一台电机，一行对应总推力或一个方向的力矩。系数由位置和反扭矩比例确定。</p><div class="matrix-wrap" id="forward-matrix"></div><div id="row-arithmetic" class="calc-line"></div></div>
+        <div class="callout section-space" id="forward-note"></div>
+      </section>
+      <section id="lesson2" role="tabpanel" aria-labelledby="tab2" class="panel" hidden>
+        <h2>逆解：已知右边的目标，求左边的四个推力</h2><p class="intro">刚才是“给电机推力 → 算整机结果”。现在把箭头反过来。四条方程没有变，只是 T0、T1、T2、T3 变成了未知数。</p>
+        <div id="target-host2"></div>
+        <h3 class="section-space">四电机推力解（未限幅）</h3>
+        <div id="inverse-answer" class="answer"></div>
+        <p id="inverse-check" class="small section-space" role="status"></p>
+        <div class="callout section-space">不用先学矩阵求逆。先算“前后两组”和“左右两组”各要出多少力，再用 yaw 条件拆开，就能找到四个电机。</div>
+        <p class="small section-space">A × 推力向量 = 目标向量，其中 A 是四行四列的系数表，推力向量是四个未知数。“逆解”就是联立求解这四条方程。写成 A⁻¹ × 目标只是简写；不是把目标分别除以矩阵里的数字。工程中的 np.linalg.solve(A, 目标) 直接求方程的解，无需先显式计算 A⁻¹。</p>
+        <div id="group-solution"></div>
+        <details id="gauss-details"><summary>再看一遍：让计算机逐步消元，怎样变成四个答案？</summary><p>每一步都对等号两边做相同的加减或除法，不改变解。为方便阅读，roll、pitch 方程先除以 0.0275 m，yaw 方程除以 0.0200 m，让各行都换算成推力单位 N。</p><div class="gauss-status" id="gauss-status"></div><div class="gauss" id="gauss-matrix"></div><div class="elimination-controls"><button id="gauss-prev">上一步</button><button id="gauss-next" class="primary">下一步消元</button><button id="gauss-reset">重新开始</button><span id="gauss-count"></span></div><p>右侧最后一列是等号右边。左边变成对角线为 1、其他位置为 0 时，四行就分别是 T0 = 数值、T1 = 数值、T2 = 数值、T3 = 数值。工程中的 <code>np.linalg.solve(A, wrench)</code> 也是求这四条方程的共同解；本页用逐行消元展示计算过程。</p></details>
+      </section>
+      <section id="lesson3" role="tabpanel" aria-labelledby="tab3" class="panel" hidden>
+        <h2>方程能解出来，电机就一定做得到吗？</h2><p class="intro">目标推力不能小于 0，也不能超过单电机上限。当前工程先解方程，再逐电机裁剪。把裁剪后的推力重新代回去，看看结果是否还等于目标。</p>
+        <div id="target-host3"></div>
+        <div id="clip-status" class="callout section-space" role="status"></div>
+        <div class="clip-scroll section-space"><table class="clip-table"><thead><tr><th>电机</th><th>未限幅解 / N</th><th>限幅后 / N</th><th>处理方式</th></tr></thead><tbody id="clip-rows"></tbody></table></div>
+        <div class="compare" id="clip-comparison"></div>
+        <div class="callout" id="clip-explanation"></div>
+        <div class="code-block">推力解 = solve(A, [总推力, roll力矩, pitch力矩, yaw力矩])<br>限幅后推力 = clip(推力解, 0, 单电机最大推力)<br>限幅后结果 = A × 限幅后推力</div>
+        <p class="small section-space">这里的“限幅后结果”尚未加入电机滞后、气动力或碰撞；实际仿真中的响应还会受这些因素影响。本页只讲解当前混控求解与限幅，不向无人机或仿真发送控制指令。</p>
+      </section>
+      <div class="footer-nav"><button id="prev-lesson">← 上一步</button><span id="lesson-progress">1 / 4</span><button id="next-lesson" class="primary">下一步：把矩阵展开 →</button></div>
+      <div class="mini-progress" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    </div>
+  </div>
+  <footer>当前 XH1 数值来自本工程 XML 与推进配置的快照：motor_0_site 至 motor_3_site、整机质心、kf、km。机体 X 前 / Y 右 / Z 下。页面显示值经过四舍五入，计算使用完整精度。修改模型参数后，需同步更新本页快照；教学模型则把质心放在四个旋翼的几何中心，方便看清对称关系。页面可离线使用。</footer>
+</main>
+<script>
+'use strict';
+const REAL={positions:[[.026313916525,.024916035639,.014588208002],[.026313916525,-.030083964361,.014588208002],[-.028686083475,.024916035639,.014588208002],[-.028686083475,-.030083964361,.014588208002]],spin:[1,-1,-1,1],kf:2.674e-8,km:6.794e-11,motorMax:.969514543552,mass:.200,gravity:9.81};
+const SIMPLE={positions:[[.0275,.0275,0],[.0275,-.0275,0],[-.0275,.0275,0],[-.0275,-.0275,0]],spin:[1,-1,-1,1],kf:REAL.kf,km:REAL.km,motorMax:REAL.motorMax,mass:REAL.mass,gravity:REAL.gravity};
+const colors=['#355ed9','#078274','#b87519','#8d54bc'];
+const names=['总推力','roll 力矩 τx','pitch 力矩 τy','yaw 力矩 τz'];
+const state={lesson:0,real:false,motor:0,single:.4,forward:[.4,.4,.4,.4],row:0,target:[1.6,0,0,0],gaussIndex:0,gaussStates:[]};
+const $=id=>document.getElementById(id);
+const clean=x=>Math.abs(x)<5e-10?0:x;
+const f=(x,n=state.real?6:4)=>clean(x).toFixed(n);
+const signed=(x,n=state.real?6:4)=>(clean(x)>=0?'+':'−')+f(Math.abs(x),n);
+const cfg=()=>state.real?REAL:SIMPLE;
+const matrix=()=>[Array(4).fill(1),cfg().positions.map(p=>-p[1]),cfg().positions.map(p=>p[0]),cfg().spin.map(s=>s*cfg().km/cfg().kf)];
+const multiply=(a,x)=>a.map(row=>row.reduce((sum,c,i)=>sum+c*x[i],0));
+function solve(a,b){const m=a.map((row,i)=>row.slice().concat(b[i]));for(let k=0;k<4;k++){let p=k;for(let i=k+1;i<4;i++)if(Math.abs(m[i][k])>Math.abs(m[p][k]))p=i;if(Math.abs(m[p][k])<1e-12)throw Error('分配矩阵不可逆');[m[k],m[p]]=[m[p],m[k]];const pivot=m[k][k];for(let j=k;j<5;j++)m[k][j]/=pivot;for(let i=0;i<4;i++){if(i===k)continue;const factor=m[i][k];for(let j=k;j<5;j++)m[i][j]-=factor*m[k][j];}}return m.map(row=>row[4]);}
+const clip=x=>Math.max(0,Math.min(cfg().motorMax,x));
+const infeasible=x=>x< -1e-9||x>cfg().motorMax+1e-9;
+function setText(id,content){$(id).textContent=content;}
+function targetLabel(i,v){return i===0?f(v,3)+' N':f(v*1000,2)+' mN·m';}
+function coefficientTerm(c,i,digits=state.real?6:4){return (i===0?(c<0?'−':''):(c<0?' − ':' + '))+'<span class="m'+i+'">'+f(Math.abs(c),digits)+' × T'+i+'</span>';}
+function setup(){
+  for(let i=0;i<4;i++){$('tab'+i).onclick=()=>changeLesson(i);$('tab'+i).onkeydown=event=>{if(event.key==='ArrowRight'||event.key==='ArrowLeft'){event.preventDefault();const next=(i+(event.key==='ArrowRight'?1:3))%4;changeLesson(next);$('tab'+next).focus();}};}
+  $('mode-simple').onclick=()=>setMode(false);$('mode-real').onclick=()=>setMode(true);
+  $('single-force').oninput=event=>{state.single=Number(event.target.value);render();};
+  $('prev-lesson').onclick=()=>changeLesson(state.lesson-1);$('next-lesson').onclick=()=>changeLesson(state.lesson+1);
+  $('equal-forces').onclick=()=>{state.forward=[.4,.4,.4,.4];render();};
+  $('only-front').onclick=()=>{state.forward=[.55,.55,.25,.25];render();};
+  $('gauss-prev').onclick=()=>{state.gaussIndex=Math.max(0,state.gaussIndex-1);renderGauss();};
+  $('gauss-next').onclick=()=>{state.gaussIndex=Math.min(state.gaussStates.length-1,state.gaussIndex+1);renderGauss();};
+  $('gauss-reset').onclick=()=>{state.gaussIndex=0;renderGauss();};
+  const select=$('motor-select');for(let i=0;i<4;i++){const button=document.createElement('button');button.textContent='M'+i;button.onclick=()=>{state.motor=i;render();};button.id='select-motor'+i;select.append(button);}
+  buildForwardControls();buildTargetControls();render();
+}
+function setMode(real){state.real=real;state.gaussIndex=0;render();}
+function changeLesson(index){state.lesson=Math.max(0,Math.min(3,index));for(let i=0;i<4;i++){$('lesson'+i).hidden=i!==state.lesson;$('tab'+i).setAttribute('aria-selected',i===state.lesson);$('tab'+i).tabIndex=i===state.lesson?0:-1;}if(state.lesson>=2)$('target-host'+state.lesson).append($('targets'));render();}
+function buildForwardControls(){for(let i=0;i<4;i++){const div=document.createElement('div');div.className='control';div.innerHTML='<div class="control-top"><label class="m'+i+'" for="force'+i+'">M'+i+' 推力 T'+i+'</label><output id="force-out'+i+'"></output></div><input id="force'+i+'" aria-label="M'+i+' 推力" type="range" min="0" max="'+cfg().motorMax+'" step=".005">';$('forward-controls').append(div);$('force'+i).oninput=event=>{state.forward[i]=Number(event.target.value);render();};}}
+function buildTargetControls(){const div=document.createElement('div');div.id='targets';div.innerHTML='<div class="target-controls" id="target-controls"></div><div class="btn-row presets" id="presets"></div>';$('target-host2').append(div);
+  for(let i=0;i<4;i++){const control=document.createElement('div');control.className='control';const max=i===0?REAL.motorMax*4:i===3?.012:.03;const min=i===0?0:-max;control.innerHTML='<div class="control-top"><label for="target'+i+'">'+names[i]+'</label><output id="target-out'+i+'"></output></div><input id="target'+i+'" aria-label="'+names[i]+'目标" type="range" min="'+min+'" max="'+max+'" step="any">';$('target-controls').append(control);$('target'+i).oninput=event=>{state.target[i]=Number(event.target.value);state.gaussIndex=0;render();};}
+  const presets=[['只要求总推力',[1.6,0,0,0]],['正向 roll',[1.6,.006,0,0]],['正向 pitch',[1.6,0,.006,0]],['正向 yaw',[1.6,0,0,.003]],['多轴组合',[1.84232615487,.002925,-.00385,.000584]],['满推力＋纠偏',[REAL.motorMax*4,0,.03,0]],['零推力＋力矩',[0,0,.01,0]]];
+  presets.forEach(([label,value])=>{const button=document.createElement('button');button.textContent=label;button.onclick=()=>{state.target=value.slice();state.gaussIndex=0;render();};$('presets').append(button);});
+}
+function render(){
+  const config=cfg(),a=matrix(),solution=solve(a,state.target),bounded=solution.map(clip);
+  $('mode-simple').classList.toggle('selected',!state.real);$('mode-real').classList.toggle('selected',state.real);$('mode-simple').setAttribute('aria-pressed',!state.real);$('mode-real').setAttribute('aria-pressed',state.real);
+  setText('model-note',state.real?'当前 XH1：力臂取自电机相对整机质心的位置；前后、左右距离略不相等。右侧方程和逆解会同步变化。':'对称教学模型：前后、左右力臂都是 0.0275 m（27.5 mm），先用对称关系理解。单电机上限与工程一致。');
+  for(let i=0;i<4;i++){$('select-motor'+i).classList.toggle('selected',state.motor===i);$('select-motor'+i).setAttribute('aria-pressed',state.motor===i);$('force'+i).value=state.forward[i];setText('force-out'+i,f(state.forward[i],3)+' N');$('target'+i).value=state.target[i];setText('target-out'+i,targetLabel(i,state.target[i]));}
+  setText('single-value',f(state.single,3)+' N');
+  renderSingle(a);renderForward(a);renderInverse(a,solution);renderClip(a,solution,bounded);
+  let forces=state.lesson===0?[0,0,0,0]:state.lesson===1?state.forward:state.lesson===2?solution:bounded;if(state.lesson===0)forces[state.motor]=state.single;renderQuad(forces,solution);
+  $('prev-lesson').disabled=state.lesson===0;$('next-lesson').disabled=state.lesson===3;setText('next-lesson',['下一步：把矩阵展开 →','下一步：反过来求推力 →','下一步：看懂限幅 →','已完成四步'][state.lesson]);setText('lesson-progress',(state.lesson+1)+' / 4');document.querySelectorAll('.mini-progress i').forEach((item,i)=>item.classList.toggle('done',i<=state.lesson));
+}
+function renderSingle(a){const i=state.motor,p=cfg().positions[i],t=state.single;const outputs=[a[1][i]*t,a[2][i]*t,a[3][i]*t];setText('motor-location','M'+i+' 位于质心的'+(p[0]>=0?'前':'后')+'方 '+f(Math.abs(p[0])*1000,2)+' mm、'+(p[1]>=0?'右':'左')+'方 '+f(Math.abs(p[1])*1000,2)+' mm。图中的力臂和计算都以整机质心为原点。');$('single-results').innerHTML=outputs.map((v,j)=>'<div><span>'+['roll 力矩 τx','pitch 力矩 τy','yaw 力矩 τz'][j]+'</span><b>'+signed(v*1000,2)+'</b><span>mN·m</span></div>').join('');
+  $('single-formula').innerHTML='总推力贡献 = 1 × '+f(t,3)+' = '+f(t,3)+' N<br>roll 力矩 = ('+signed(a[1][i])+') m × '+f(t,3)+' N = '+signed(outputs[0],5)+' N·m<br>pitch 力矩 = ('+signed(a[2][i])+') m × '+f(t,3)+' N = '+signed(outputs[1],5)+' N·m<br>yaw 力矩 = ('+signed(a[3][i])+') m × '+f(t,3)+' N = '+signed(outputs[2],5)+' N·m';
+  setText('single-sign','同样的向上推力，放在不同位置会产生不同方向的转动。M'+i+' 的 roll 系数是 '+signed(a[1][i])+'，pitch 系数是 '+signed(a[2][i])+'；这些系数正是下一步矩阵里这一列的数字。');
+}
+function renderQuad(forces,raw){const config=cfg(),sx=3000,sy=3000,cx=175,cy=164;let arms='',rotors='';config.positions.forEach((p,i)=>{const x=cx+p[1]*sx,y=cy-p[0]*sy;const negative=forces[i]<-1e-9;const color=negative?'#bf4353':colors[i];const radius=18+Math.min(Math.abs(forces[i])/config.motorMax,1.5)*11;arms+='<path d="M'+cx+' '+cy+'L'+x+' '+y+'" stroke="#d8e0eb" stroke-width="12" stroke-linecap="round"/>';rotors+='<g class="motor-hit" role="button" tabindex="0" data-motor="'+i+'" aria-label="选择 M'+i+'"><title>M'+i+'：x='+f(p[0]*1000,2)+' mm，y='+f(p[1]*1000,2)+' mm，当前推力 '+f(forces[i],4)+' N</title><circle class="focus" cx="'+x+'" cy="'+y+'" r="38" fill="transparent" stroke="'+(state.lesson===0&&i===state.motor?color:'transparent')+'" stroke-width="1.5"/><circle cx="'+x+'" cy="'+y+'" r="'+radius+'" fill="'+color+'" fill-opacity=".09" stroke="'+color+'" stroke-width="1.7" '+(negative?'stroke-dasharray="4 3"':'')+'/><circle cx="'+x+'" cy="'+y+'" r="5" fill="'+color+'"/><text x="'+x+'" y="'+(y-43)+'" font-size="12" fill="'+color+'" text-anchor="middle">M'+i+'</text><text x="'+x+'" y="'+(y+50)+'" font-size="12" fill="'+(negative?'#bf4353':'#384a63')+'" text-anchor="middle">'+f(forces[i],3)+' N</text></g>';});
+  $('arms').innerHTML=arms;$('rotors').innerHTML=rotors;$('com').innerHTML='<circle cx="'+cx+'" cy="'+cy+'" r="5" fill="#1c2d42"/><text x="'+(cx+10)+'" y="'+(cy-8)+'" font-size="11" fill="#64758a">质心</text>';
+  document.querySelectorAll('[data-motor]').forEach(el=>{const select=()=>{state.motor=Number(el.dataset.motor);if(state.lesson!==0)changeLesson(0);else render();};el.onclick=select;el.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();select();}};});
+  const labels=['单电机实验','已知电机推力','未限幅的逆解','逐电机限幅后'];setText('view-label',labels[state.lesson]);setText('visual-caption',state.lesson===0?'圆环大小表示推力大小；点击电机切换。':state.lesson===2?'红色负推力意味着方程要求“向下拉”，当前旋翼做不到。':'圆环大小表示推力大小；点击电机可回到第一步。');
+  let html='<div class="motor-row"><span>电机</span><span>x / 前后 mm</span><span>y / 左右 mm</span></div>';config.positions.forEach((p,i)=>html+='<div class="motor-row"><span class="m'+i+'">M'+i+'</span><span>'+signed(p[0]*1000,2)+'</span><span>'+signed(p[1]*1000,2)+'</span></div>');$('motor-table').innerHTML=html;
+}
+function renderForward(a){const result=multiply(a,state.forward);$('forward-equations').innerHTML=a.map((row,j)=>'<div class="eq-row mono '+(state.row===j?'chosen':'')+'" role="button" tabindex="0" data-eq="'+j+'" aria-label="展开'+names[j]+'的乘法"><span class="eq-name">'+names[j]+' / '+(j===0?'N':'N·m')+'</span>'+row.map((c,i)=>coefficientTerm(c,i)).join('')+' = <strong>'+f(result[j],5)+'</strong></div>').join('');
+  document.querySelectorAll('[data-eq]').forEach(el=>{const select=()=>{state.row=Number(el.dataset.eq);renderForward(a);};el.onclick=select;el.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();select();}};});
+  const row=state.row;let cells='';a.forEach((r,j)=>r.forEach((c,i)=>cells+='<span class="m'+i+' '+(j===row?'active':'')+'">'+f(c)+'</span>'));
+  $('forward-matrix').innerHTML='<div class="matrix-line"><strong>A</strong><div class="matrix">'+cells+'</div><strong>×</strong><div class="vector">'+state.forward.map((v,i)=>'<span class="m'+i+'">'+f(v,3)+'</span>').join('')+'</div><strong>=</strong><div class="vector">'+result.map((v,j)=>'<span>'+f(v,j===0?3:5)+'</span>').join('')+'</div></div><div class="matrix-labels"><span>左边每一行，都与中间四个推力逐项相乘再相加。</span></div>';
+  $('row-arithmetic').innerHTML=a[row].map((c,i)=>(i?'<span>＋</span>':'')+'<span class="term"><span class="m'+i+'">('+signed(c)+') × '+f(state.forward[i],3)+'</span><small>M'+i+' 贡献 '+signed(c*state.forward[i],5)+'</small></span>').join('')+'<strong>= '+f(result[row],5)+' '+(row===0?'N':'N·m')+'</strong>';
+  setText('forward-note',state.real?'当前质心偏离四旋翼几何中心，所以四个电机推力相等时，roll / pitch 合力矩也可能不为 0。矩阵记录的正是这些真实力臂。':'教学模型是对称的，四个电机推力都相等时，roll、pitch、yaw 的正负贡献刚好抵消。试试前方增推、后方减推，观察 pitch 方程。');
+}
+function renderInverse(a,solution){
+  const t=state.target[0],tx=state.target[1],ty=state.target[2],tz=state.target[3],positions=cfg().positions,xf=positions[0][0],xr=positions[2][0],yr=positions[0][1],yl=positions[1][1],c=cfg().km/cfg().kf;
+  const front=(ty-xr*t)/(xf-xr),rear=t-front,right=(-yl*t-tx)/(yr-yl),left=t-right,yaw=tz/c,t0=(yaw+2*front+2*right-t)/4;
+  const frontEquation='前组 F = T0 + T1，后组 B = T2 + T3';
+  const pitchEq='F + B = '+f(t,4)+'<br>'+f(xf)+'F − '+f(-xr)+'B = '+signed(ty,5);
+  const rollEq='右组 R = T0 + T2，左组 L = T1 + T3<br>R + L = '+f(t,4)+'<br>'+f(-yl)+'L − '+f(yr)+'R = '+signed(tx,5);
+  $('group-solution').innerHTML='<div class="solve-step"><span class="solve-index">1</span><div><h3>用总推力和 pitch，先求前后两组</h3><p>'+frontEquation+'。两组相加给出总推力，两组的力矩之和给出 pitch。</p><div class="equation mono">'+pitchEq+'</div><p>把 B = 总推力 − F 代入第二条，就只剩一个未知数 F。</p><div class="equation mono">F = [τy + '+f(-xr)+' × 总推力] ÷ '+f(xf-xr)+'<br>F = '+f(front,5)+' N；B = '+f(rear,5)+' N</div></div></div>'+
+    '<div class="solve-step"><span class="solve-index">2</span><div><h3>用总推力和 roll，再求左右两组</h3><p>左侧电机的 roll 系数为正，右侧为负；与刚才一样代入消元。</p><div class="equation mono">'+rollEq+'</div><div class="equation mono">R = ['+f(-yl)+' × 总推力 − τx] ÷ '+f(yr-yl)+'<br>R = '+f(right,5)+' N；L = '+f(left,5)+' N</div></div></div>'+
+    '<div class="solve-step"><span class="solve-index">3</span><div><h3>用 yaw，把两两分组拆成四个电机</h3><p>仅知道前后和左右的和，还不能唯一确定四个电机。最后一条 yaw 方程补齐这个条件。</p><div class="equation mono">T0 − T1 − T2 + T3 = τz ÷ '+f(c)+' = '+signed(yaw,5)+' N</div><p>设 T0 = u。利用刚才求出的分组和，其他三个都可以用 u 表示：</p><div class="equation mono">T1 = F − u<br>T2 = R − u<br>T3 = 总推力 − F − R + u</div><p>把这三个表达式代入 yaw 方程：</p><div class="equation mono">u − (F − u) − (R − u) + (总推力 − F − R + u) = τz / c<br>4u − 2F − 2R + 总推力 = τz / c<br>u = (τz / c + 2F + 2R − 总推力) ÷ 4<br>u = '+f(t0,5)+' N</div></div></div>';
+  const equations=$('group-solution').querySelectorAll('.equation');
+  equations[1].innerHTML+='<br>代入：['+signed(ty,5)+' + '+f(-xr)+' × '+f(t,4)+'] ÷ '+f(xf-xr)+' ≈ '+f(front,5)+' N';
+  equations[3].innerHTML+='<br>代入：['+f(-yl)+' × '+f(t,4)+' − ('+signed(tx,5)+')] ÷ '+f(yr-yl)+' ≈ '+f(right,5)+' N';
+  equations[4].insertAdjacentHTML('beforebegin','<p>c = km / kf = '+f(c)+' m，是每牛顿推力对应的反扭矩比例。</p>');
+  equations[6].innerHTML+='<br>代入：['+signed(yaw,5)+' + 2 × '+f(front,5)+' + 2 × '+f(right,5)+' − '+f(t,4)+'] ÷ 4 ≈ '+f(t0,5)+' N';
+  $('inverse-answer').innerHTML=solution.map((v,i)=>'<div class="'+(infeasible(v)?'bad':'')+'" style="border-color:'+colors[i]+'"><span class="m'+i+'">M'+i+' / T'+i+'</span><b>'+f(v,4)+' N</b><small>'+['u','F − u','R − u','总推力 − F − R + u'][i]+'</small></div>').join('');
+  const residual=Math.max(...multiply(a,solution).map((v,i)=>Math.abs(v-state.target[i])));setText('inverse-check','代回四条方程，最大数值残差 '+residual.toExponential(1)+'（浮点计算误差）。'+(solution.some(infeasible)?'数学上有解，但红色电机推力超出可执行范围；到第四步看限幅。':'四个推力都在当前电机的可执行范围内。'));
+  state.gaussStates=elimination(a,state.target);state.gaussIndex=Math.min(state.gaussIndex,state.gaussStates.length-1);renderGauss();
+}
+function elimination(a,b){const scales=[1,.0275,.0275,.02],m=a.map((row,i)=>row.map(v=>v/scales[i]).concat(b[i]/scales[i]));const states=[];const save=(description,rows=[])=>states.push({m:m.map(row=>row.slice()),description,rows});save('开始：四行代表四条方程。最后一列是等号右边。');
+  for(let k=0;k<4;k++){let pivot=k;for(let i=k+1;i<4;i++)if(Math.abs(m[i][k])>Math.abs(m[pivot][k]))pivot=i;if(pivot!==k){[m[k],m[pivot]]=[m[pivot],m[k]];save('交换第 '+(k+1)+' 行与第 '+(pivot+1)+' 行，选择稳定的非零主元。',[k,pivot]);}const p=m[k][k];if(Math.abs(p-1)>1e-10){for(let j=0;j<5;j++)m[k][j]/=p;save('第 '+(k+1)+' 行的左右两边都除以 '+f(p,4)+'，让 T'+k+' 的系数变成 1。',[k]);}for(let i=0;i<4;i++){if(i===k)continue;const factor=m[i][k];if(Math.abs(factor)<1e-10)continue;for(let j=0;j<5;j++)m[i][j]-=factor*m[k][j];save('第 '+(i+1)+' 行减去（'+signed(factor,4)+'）倍第 '+(k+1)+' 行，消掉这一行的 T'+k+'。',[i]);}}
+  save('完成：左边变成单位矩阵，最后一列就是 T0、T1、T2、T3 的解。');return states;
+}
+function renderGauss(){const s=state.gaussStates[state.gaussIndex];if(!s)return;setText('gauss-status',s.description);$('gauss-matrix').innerHTML='<table aria-label="逐步消元的增广矩阵"><thead><tr>'+['T0 系数','T1 系数','T2 系数','T3 系数','等号右边 / N'].map(label=>'<th style="font:11px Segoe UI,sans-serif;color:#64758a;text-align:right">'+label+'</th>').join('')+'</tr></thead><tbody>'+s.m.map((row,i)=>'<tr class="'+(s.rows.includes(i)?'highlight':'')+'">'+row.map(v=>'<td>'+f(v,4)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';setText('gauss-count',(state.gaussIndex+1)+' / '+state.gaussStates.length);$('gauss-prev').disabled=state.gaussIndex===0;$('gauss-next').disabled=state.gaussIndex===state.gaussStates.length-1;}
+function renderClip(a,raw,bounded){const actual=multiply(a,bounded),bad=raw.some(infeasible);$('clip-status').className='callout section-space '+(bad?'warn':'good');setText('clip-status',bad?'这组目标超出电机能力：至少一台需要负推力或超过 '+f(cfg().motorMax,3)+' N。下面按当前工程的 clip 方式处理。':'这组目标可实现：四个电机都没有超限，裁剪不会改变推力解。');
+  $('clip-rows').innerHTML=raw.map((v,i)=>'<tr><td class="m'+i+'">M'+i+'</td><td class="'+(infeasible(v)?'bad':'')+'">'+f(v,5)+'</td><td>'+f(bounded[i],5)+'<div class="bar-track"><span class="bar-fill" style="width:'+(bounded[i]/cfg().motorMax*100)+'%;background:'+colors[i]+'"></span></div></td><td>'+(v< -1e-9?'负值 → 截为 0':v>cfg().motorMax+1e-9?'过大 → 截为上限':'保持原值')+'</td></tr>').join('');
+  $('clip-comparison').innerHTML=actual.map((v,i)=>{const error=v-state.target[i];return '<div><small>'+names[i]+' / '+(i===0?'N':'mN·m')+'</small><strong>目标 '+f(state.target[i]*(i?1000:1),i?2:3)+'</strong><strong class="'+(Math.abs(error)>1e-8?'bad':'')+'">限幅后 '+f(v*(i?1000:1),i?2:3)+'</strong><small>差值 '+signed(error*(i?1000:1),i?2:3)+'</small></div>';}).join('');
+  setText('clip-explanation',bad?'限幅只改了部分电机，四台电机原来配好的加减关系被打破。总推力或力矩会偏离目标。增大目标数字，不会自动增加电机实际能力；要重新处理总推力和姿态力矩之间的分配。':'把限幅后推力重新乘以 A，仍然得到原目标。这说明逆解和正向计算是同一组方程的两个方向。试试“满推力＋纠偏”：满推力占用了所有电机的上限，增加某一轴力矩就需要牺牲其他要求。');
+}
+setup();
+</script>
+</body>
+</html>

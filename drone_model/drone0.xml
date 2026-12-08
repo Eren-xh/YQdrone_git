@@ -2,10 +2,10 @@
 <!--
   XH1 single-drone MuJoCo model.
 
-  Mass budget supplied by the mechanical design:
-    body (battery, flight controller, frame, ...): 159 g
-    each motor + propeller:                         5 g
-    total:                                        179 g
+  Mass budget for the 200 g flight configuration:
+    body (battery, flight controller, frame, ...): 180 g
+    each motor + propeller (retained estimate):     5 g
+    total:                                        200 g
 
   Thrust, reaction torque, motor lag, ground effect and blade drag are
   intentionally injected by the Python environment. This XML supplies the
@@ -65,13 +65,12 @@
 
       <!-- Base-link inertia from the user-supplied URDF. The URDF base-link
            mass is 0.0981825069826134 kg; the six inertia components below are
-           scaled by 0.159/0.0981825069826134 to represent the specified
-           159 g body mass. This assumes the added body mass has the same COM
-           and spatial distribution as the exported base link. -->
-      <inertial mass="0.159"
+           scaled to a 180 g body. This assigns the 21 g increase to the body
+           and assumes the exported local COM and mass distribution. -->
+      <inertial mass="0.160"
                 pos="0.0629329245442759 -7.11768680834069e-07 -0.00277065256475653"
-                fullinertia="5.96238763377474e-05 8.54328048672897e-05 1.41425423378528e-04
-                             -1.15133912238629e-09 3.39501478870040e-07 3.37248566507350e-12"/>
+                fullinertia="6.74987279295250e-05 9.67163828686300e-05 1.60104252881350e-04
+                             -1.30340278006000e-09 3.84341296834010e-07 3.81790830008320e-12"/>
       <geom name="drone0_base_visual" class="xh1_visual"
             type="mesh" mesh="base_link_visual_mesh"/>
       <geom name="drone0_base_collision" class="xh1_collision"
@@ -86,7 +85,7 @@
         <!-- The URDF child-link mass is 0.0981772515322827 kg. The six
              components are scaled by 0.005/0.0981772515322827 for the
              specified 5 g motor-plus-propeller mass. -->
-        <inertial mass="0.005"
+        <inertial mass="0.010"
                   pos="-0.0172031802194192 -0.0170833979709927 -0.0337538255087986"
                   fullinertia="5.50292159879803e-06 6.98114846734210e-06 3.34256161390978e-06
                                5.73044496651315e-08 8.76892760993687e-07 -1.61533448617430e-07"/>
@@ -100,7 +99,7 @@
 
       <body name="la" pos="0.0368751820885869 -0.0143116764408675 0.027499451878351"
             euler="3.14159265358979 1.22983565169958 0">
-        <inertial mass="0.005"
+        <inertial mass="0.010"
                   pos="0.0346306819596398 -0.0170833979709927 -0.015362231461454"
                   fullinertia="5.50292159879803e-06 6.98114846734210e-06 3.34256161390978e-06
                                5.73044496651315e-08 8.76892760993687e-07 -1.61533448617430e-07"/>
@@ -114,7 +113,7 @@
 
       <body name="rb" pos="0.0918751820885868 -0.0143116764408675 -0.027500548121649"
             euler="3.14159265358979 1.22983565169958 0">
-        <inertial mass="0.005"
+        <inertial mass="0.010"
                   pos="-0.0355947742667638 -0.0170833979709927 0.0180800366702602"
                   fullinertia="5.50292159879803e-06 6.98114846734210e-06 3.34256161390978e-06
                                5.73044496651315e-08 8.76892760993687e-07 -1.61533448617430e-07"/>
@@ -128,7 +127,7 @@
 
       <body name="lb" pos="0.0918751820885868 -0.0143116764408675 0.027499451878351"
             euler="3.14159265358979 1.22983565169958 0">
-        <inertial mass="0.005"
+        <inertial mass="0.010"
                   pos="0.0162390879122952 -0.0170833979709927 0.0364716307176048"
                   fullinertia="5.50292159879803e-06 6.98114846734210e-06 3.34256161390978e-06
                                5.73044496651315e-08 8.76892760993687e-07 -1.61533448617430e-07"/>
